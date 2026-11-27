@@ -1,0 +1,27 @@
+# Dépendances et builds
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Secrets et environnement
+.env
+.env.*
+!.env.example
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs et divers
+*.log
+.DS_Store
+
+# Claude Code (réglages locaux)
+.claude/settings.local.json
+
+# Réglages locaux de l'assistant
+.claude/settings.json

@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: meeting-room-booking-react-fastify API
+  version: 1.0.0
+  description: |
+    Authentification par cookie httpOnly `session` (JWT). Tous les instants sont en UTC (ISO 8601, suffixe Z).
+    Intervalles de réservation semi-ouverts [startsAt, endsAt) : deux réservations qui se touchent ne sont pas en conflit.
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: Santé
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { status: { const: ok } }, required: [status] } } } }
+  /auth/login:
+    post:
+      summary: Connexion (pose le cookie session)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LoginInput" } } }
+      responses:
+        "200": { description: Connecté, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { description: Trop de tentatives (code RATE_LIMITED, en-tête Retry-After), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /auth/logout:
+    post:
+      summary: Déconnexion
+      responses: { "204": { description: Déconnecté } }
+  /auth/me:
+    get:
+      summary: Utilisateur courant
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /rooms:
+    get:
+      summary: Liste des salles
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Room" } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Crée une salle (admin)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RoomInput" } } } }
+      responses:
+        "201": { description: Créée, content: { application/json: { schema: { $ref: "#/components/schemas/Room" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /rooms/{roomId}:
+    parameters: [{ $ref: "#/components/parameters/RoomId" }]
+    put:
+      summary: Modifie une salle (admin)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RoomInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Room" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Supprime une salle (admin) ; 409 s'il existe des réservations futures
+      responses:
+        "204": { description: Supprimée }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /rooms/{roomId}/bookings:
+    parameters: [{ $ref: "#/components/parameters/RoomId" }]
+    get:
+      summary: Réservations d'une salle pour un jour (calendrier)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time }, description: Début de la fenêtre (inclus) }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time }, description: Fin de la fenêtre (exclue) }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Booking" } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /bookings:
+    post:
+      summary: Crée une réservation
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BookingInput" } } } }
+      responses:
+        "201": { description: Créée, content: { application/json: { schema: { $ref: "#/components/schemas/Booking" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: Conflit (code BOOKING_CONFLICT, details.conflict = réservation en conflit), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /bookings/mine:
+    get:
+      summary: Mes réservations à venir
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Booking" } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /bookings/{bookingId}:
+    parameters: [{ name: bookingId, in: path, required: true, schema: { type: integer } }]
+    put:
+      summary: Modifie sa réservation (startsAt, endsAt, title ; la salle ne change pas)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BookingUpdate" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Booking" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Annule sa réservation (409 si déjà commencée)
+      responses:
+        "204": { description: Annulée }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+components:
+  parameters:
+    RoomId: { name: roomId, in: path, required: true, schema: { type: integer } }
+  responses:
+    Error: { description: Erreur, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, enum: [VALIDATION_ERROR, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, BOOKING_CONFLICT, BOOKING_IN_PAST, ROOM_HAS_BOOKINGS, ROOM_NAME_TAKEN, BOOKING_STARTED, RATE_LIMITED, INTERNAL_ERROR] }
+            message: { type: string, description: Message lisible en français }
+            details: { type: object, additionalProperties: true }
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties: { email: { type: string, format: email }, password: { type: string, minLength: 1 } }
+    User:
+      type: object
+      required: [id, email, name, role]
+      properties: { id: { type: integer }, email: { type: string }, name: { type: string }, role: { type: string, enum: [user, admin] } }
+    RoomInput:
+      type: object
+      required: [name, capacity]
+      properties: { name: { type: string, minLength: 1, maxLength: 60 }, capacity: { type: integer, minimum: 1, maximum: 500 } }
+    Room:
+      allOf: [{ $ref: "#/components/schemas/RoomInput" }, { type: object, required: [id], properties: { id: { type: integer } } }]
+    BookingInput:
+      type: object
+      required: [roomId, startsAt, endsAt, title]
+      properties:
+        roomId: { type: integer }
+        startsAt: { type: string, format: date-time, description: UTC, multiple de 15 min, non passé }
+        endsAt: { type: string, format: date-time, description: "> startsAt, durée <= 8 h" }
+        title: { type: string, minLength: 1, maxLength: 100 }
+    BookingUpdate:
+      type: object
+      required: [startsAt, endsAt, title]
+      properties:
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        title: { type: string, minLength: 1, maxLength: 100 }
+    Booking:
+      type: object
+      required: [id, roomId, userId, userName, startsAt, endsAt, title]
+      properties:
+        id: { type: integer }
+        roomId: { type: integer }
+        userId: { type: integer }
+        userName: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        title: { type: string }

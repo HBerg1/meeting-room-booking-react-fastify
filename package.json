@@ -1,0 +1,40 @@
+{
+  "name": "meeting-room-booking-react-fastify",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "api",
+    "web",
+    "e2e"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:e2e": "npm run test -w @booking/e2e",
+    "build": "npm run build --workspaces --if-present",
+    "test": "node --test scripts/ && npm run test -w @booking/api -w @booking/web",
+    "test:scripts": "node --test scripts/",
+    "db:reset": "npm run db:migrate -w @booking/api && npm run db:seed -w @booking/api",
+    "e2e:setup": "node scripts/e2e-setup.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.10",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

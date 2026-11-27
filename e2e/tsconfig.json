@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "allowImportingTsExtensions": true },
+  "include": [
+    "playwright.config.ts",
+    "playwright.screenshots.config.ts",
+    "global-setup.ts",
+    "env.ts",
+    "tests",
+    "screenshots"
+  ]
+}
