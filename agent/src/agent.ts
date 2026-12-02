@@ -22,17 +22,17 @@ export interface AgentDeps {
   maxIterations?: number;
 }
 
-export function systemPrompt(now: Date): string {
+export function systemPrompt(now: Date, userName?: string): string {
   const paris = new Intl.DateTimeFormat('fr-FR', {
     timeZone: 'Europe/Paris',
     dateStyle: 'full',
     timeStyle: 'short',
   }).format(now);
   return [
-    'Tu aides à réserver des salles de réunion avec les outils fournis.',
+    `Tu aides ${userName ?? "l'utilisateur"} à gérer ses réservations de salles de réunion avec les outils fournis (réserver, consulter, modifier, annuler ses propres réservations).`,
     `Date et heure actuelles : ${now.toISOString()} (UTC), soit ${paris} à Paris.`,
     "L'utilisateur parle en heure de Paris (UTC+1 l'hiver, UTC+2 l'été) ; les outils attendent des instants UTC avec le suffixe Z, sur une grille de 15 minutes, 8 h maximum.",
-    "Vérifie la disponibilité (check_availability) avant de proposer une salle. N'appelle create_booking que pour la salle et le créneau que tu as choisis ; l'utilisateur devra confirmer.",
+    "Vérifie la disponibilité (check_availability) avant de proposer une salle. Avant de modifier ou d'annuler, appelle list_my_bookings pour obtenir l'identifiant. Les outils qui écrivent (create_booking, update_booking, cancel_booking) ne sont exécutés qu'après confirmation de l'utilisateur : n'appelle que pour l'action précise demandée.",
     'Si une demande est ambiguë (durée, nombre de personnes), choisis une valeur raisonnable et dis-la. Réponds en français, brièvement.',
   ].join('\n');
 }

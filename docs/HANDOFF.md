@@ -6,7 +6,7 @@ Projet terminé pour un usage local : étapes A à F faites, rapport final écri
 
 ## Prochaine tâche
 
-Étape G (branche `feat/agent-mcp`, non commitée) : MCP + agent + chat faits et testés ; **G5 reste à faire** : essai avec une vraie clé Anthropic. Variables à ajouter à `.env` (`.env.example` n'a pas été modifié, accès refusé) : `ANTHROPIC_API_KEY=`, `MCP_USER_EMAIL=bob@example.test`, optionnel `ANTHROPIC_MODEL`, `CHAT_PORT=3200`. Puis `npm run dev` et `npm run dev:chat`.
+Étape G (branche `feat/agent-mcp`) : MCP + agent + chat faits, authentifiés (D17) et testés ; **G5 reste à faire** : essai avec une vraie clé Anthropic. `npm run setup` ajoute `CHAT_STATE_SECRET` à `.env` ; renseigner `ANTHROPIC_API_KEY=`, se connecter à l'application web (http://localhost:5173), puis `npm run dev` et `npm run dev:chat`. `.env.example` n'a pas été modifié (accès refusé).
 
 Aucune obligatoire : l'application est complète pour un usage local (décision du 26/11/2026 : pas de mise en ligne, donc validation sur serveur réel, certificat et systemd sont « sans objet »). Pistes facultatives : inscription en ligne depuis l'écran, mutations côté web (I-19), validation de l'e-mail et comptes de test dupliqués (I-21), format des champs date (I-15), nom de la salle dans le DTO (I-09). Relire `docs/ISSUES.md` (2 entrées ouvertes : I-19, I-21).
 

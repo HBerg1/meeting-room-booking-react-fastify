@@ -56,10 +56,12 @@ Statuts : `todo` / `doing` / `done`. Variante CV validée le 26/11/2026 (voir DE
 
 ## Étape G – Serveur MCP, agent et chat
 
-| Id  | Tâche                                                                       | Dép. | Statut | Validation                                                                           |
-| --- | --------------------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------------------------ |
-| G1  | Service `availability` + `exports` d'`api/`                                 | F3   | done   | 8 tests Vitest                                                                       |
-| G2  | Serveur MCP `mcp/` (3 outils, schémas Zod stricts, erreurs `isError`)       | G1   | done   | 15 tests dont transport mémoire ; essai réel en stdio                                |
-| G3  | Agent `agent/` (boucle manuelle, confirmation avant écriture)               | G2   | done   | 11 tests ; mutation du garde-fou : 6 tests échouent                                  |
-| G4  | Chat `chat/` (Next.js, route NDJSON, cartes d'action, Confirmer/Refuser)    | G3   | done   | 12 tests ; `next build` OK                                                           |
-| G5  | Essai réel avec une clé Anthropic (« Réserve-moi une salle demain à 10 h ») | G4   | todo   | à faire par l'auteur : `ANTHROPIC_API_KEY` et `MCP_USER_EMAIL` requis, non testé ici |
+| Id  | Tâche                                                                                                | Dép. | Statut | Validation                                                                                         |
+| --- | ---------------------------------------------------------------------------------------------------- | ---- | ------ | -------------------------------------------------------------------------------------------------- |
+| G1  | Service `availability` + `exports` d'`api/`                                                          | F3   | done   | 8 tests Vitest                                                                                     |
+| G2  | Serveur MCP `mcp/` (3 outils, schémas Zod stricts, erreurs `isError`)                                | G1   | done   | 15 tests dont transport mémoire ; essai réel en stdio                                              |
+| G3  | Agent `agent/` (boucle manuelle, confirmation avant écriture)                                        | G2   | done   | 11 tests ; mutation du garde-fou : 6 tests échouent                                                |
+| G4  | Chat `chat/` (Next.js, route NDJSON, cartes d'action, Confirmer/Refuser)                             | G3   | done   | 12 tests ; `next build` OK                                                                         |
+| G6  | Chat authentifié (option A), contrôle d'origine, limites, état signé et à usage unique               | G4   | done   | 49 tests chat, 7 mutations tuées, essai réel API + chat compilé (401/403/429, session MCP ouverte) |
+| G7  | Outils list/update/cancel, historique par onglet, MCP en mémoire, `setup` génère `CHAT_STATE_SECRET` | G6   | done   | 22 tests mcp, 15 agent, 16 scripts                                                                 |
+| G5  | Essai réel avec une clé Anthropic (« Réserve-moi une salle demain à 10 h »)                          | G4   | todo   | à faire par l'auteur : `ANTHROPIC_API_KEY` et `MCP_USER_EMAIL` requis, non testé ici               |

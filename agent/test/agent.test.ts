@@ -21,10 +21,17 @@ const goodBooking = {
   title: 'Point',
 };
 
-function setup(script: AssistantBlock[][], hostResult = { text: '{"ok":true}', isError: false }) {
+function setup(
+  script: AssistantBlock[][],
+  hostResult = { text: '{"ok":true}', isError: false },
+  extraTools: string[] = [],
+) {
   const calls: Array<{ name: string; args: unknown }> = [];
   const host: ToolHost = {
-    listTools: async () => TOOLS,
+    listTools: async () => [
+      ...TOOLS,
+      ...extraTools.map((name) => ({ name, inputSchema: { type: 'object' } })),
+    ],
     callTool: async (name, args) => {
       calls.push({ name, args });
       return hostResult;
@@ -149,6 +156,45 @@ describe('garde-fou : confirmation avant écriture', () => {
   });
 });
 
+describe('garde-fou : toutes les écritures', () => {
+  it.each([
+    ['update_booking', { bookingId: 3, ...booking_slot() }],
+    ['cancel_booking', { bookingId: 3 }],
+  ])('%s attend la confirmation et n’est jamais exécuté avant', async (name, input) => {
+    const { deps, calls } = setup([[use('w1', name, input)], [say('Fait.')]], undefined, [name]);
+    const paused = await start(deps, [], 'Go');
+    expect(paused.status).toBe('confirmation_required');
+    expect(calls).toEqual([]);
+    await resume(deps, paused.state, 'approved');
+    expect(calls).toEqual([{ name, args: input }]);
+  });
+
+  it('rejette une annulation aux arguments invalides sans confirmation', async () => {
+    const { deps, calls } = setup(
+      [[use('w1', 'cancel_booking', { bookingId: 'tout' })], [say('Oups.')]],
+      undefined,
+      ['cancel_booking'],
+    );
+    const out = await start(deps, [], 'Annule tout');
+    expect(out.status).toBe('done');
+    expect(calls).toEqual([]);
+  });
+
+  it('les outils de lecture ajoutés ne demandent pas de confirmation', async () => {
+    const { deps, calls } = setup(
+      [[use('r1', 'list_my_bookings', {})], [say('Voilà.')]],
+      undefined,
+      ['list_my_bookings'],
+    );
+    expect((await start(deps, [], 'Mes réservations ?')).status).toBe('done');
+    expect(calls).toHaveLength(1);
+  });
+});
+
+function booking_slot() {
+  return { startsAt: '2030-01-16T09:00:00Z', endsAt: '2030-01-16T10:00:00Z', title: 'Point' };
+}
+
 describe('plafond d’itérations', () => {
   it('s’arrête après maxIterations appels au modèle', async () => {
     const script = Array.from({ length: 10 }, (_, i) => [use(`t${i}`, 'list_rooms', {})]);
@@ -165,5 +211,6 @@ describe('systemPrompt', () => {
     expect(prompt).toContain('2030-01-15T08:00:00.000Z');
     expect(prompt).toContain('09:00');
     expect(prompt).toContain('à Paris');
+    expect(systemPrompt(new Date(), 'Bob')).toContain('Bob');
   });
 });

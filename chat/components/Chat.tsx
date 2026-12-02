@@ -4,8 +4,8 @@ import { useState, type FormEvent } from 'react';
 import { useChat } from '../lib/useChat.ts';
 import { ActionCard } from './ActionCard.tsx';
 
-export function Chat() {
-  const { items, busy, pending, send, decide } = useChat();
+export function Chat({ userId, userName }: { userId: number; userName: string }) {
+  const { items, busy, pending, send, decide, reset } = useChat(userId);
   const [text, setText] = useState('');
 
   function submit(event: FormEvent) {
@@ -19,6 +19,12 @@ export function Chat() {
   return (
     <main>
       <h1>Réservation de salles</h1>
+      <p className="hint">
+        Connecté : {userName}{' '}
+        <button type="button" onClick={reset} disabled={busy}>
+          Nouvelle conversation
+        </button>
+      </p>
       <div role="log" aria-live="polite" aria-label="Conversation" className="log">
         {items.length === 0 && <p className="hint">Ex. « Réserve-moi une salle demain à 10 h ».</p>}
         {items.map((item) =>

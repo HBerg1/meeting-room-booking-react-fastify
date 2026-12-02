@@ -49,6 +49,11 @@ export async function connectMcpHost(
   });
   const client = new Client({ name: 'booking-agent', version: '0.1.0' });
   await client.connect(transport);
+  return mcpToolHost(client);
+}
+
+/** Adapte un client MCP déjà connecté (stdio ou mémoire) à l'interface `ToolHost` de l'agent. */
+export function mcpToolHost(client: Client): ToolHost & { close(): Promise<void> } {
   return {
     async listTools() {
       const { tools } = await client.listTools();

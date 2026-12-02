@@ -6,8 +6,11 @@ import { seed } from '@booking/api/db/seed.ts';
 import { resolveUserId } from '../src/config.ts';
 import { createServer } from '../src/server.ts';
 import {
+  cancelBookingTool,
   checkAvailabilityTool,
   createBookingTool,
+  listMyBookingsTool,
+  updateBookingTool,
   listRoomsTool,
   type ToolContext,
   type ToolResult,
@@ -101,6 +104,64 @@ describe('create_booking et check_availability', () => {
   });
 });
 
+describe('list_my_bookings, update_booking, cancel_booking', () => {
+  const OTHER = { ...ctx, userId: 3 };
+  const book = async (c: ToolContext = ctx) =>
+    body(await createBookingTool(c, { roomId: 1, ...slot, title: 'Point' })).id as number;
+
+  it('ne liste que mes réservations', async () => {
+    await book();
+    await book(OTHER).catch(() => undefined);
+    const mine = body(await listMyBookingsTool(ctx, {}));
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ roomId: 1, title: 'Point' });
+    expect(body(await listMyBookingsTool(OTHER, {}))).toEqual([]);
+  });
+
+  it('modifie ma réservation', async () => {
+    const id = await book();
+    const res = await updateBookingTool(ctx, {
+      bookingId: id,
+      startsAt: '2030-01-16T14:00:00Z',
+      endsAt: '2030-01-16T15:00:00Z',
+      title: 'Déplacé',
+    });
+    expect(res.isError).toBeUndefined();
+    expect(body(res)).toMatchObject({ id, title: 'Déplacé', startsAt: '2030-01-16T14:00:00.000Z' });
+  });
+
+  it('refuse de modifier ou d’annuler la réservation d’un autre (FORBIDDEN), sans effet', async () => {
+    const id = await book();
+    const upd = await updateBookingTool(OTHER, {
+      bookingId: id,
+      ...slot,
+      title: 'Piraté',
+    });
+    expect(body(upd).error.code).toBe('FORBIDDEN');
+    const del = await cancelBookingTool(OTHER, { bookingId: id });
+    expect(body(del).error.code).toBe('FORBIDDEN');
+    expect(body(await listMyBookingsTool(ctx, {}))).toHaveLength(1);
+  });
+
+  it('annule ma réservation, puis le créneau est de nouveau libre', async () => {
+    const id = await book();
+    expect(body(await cancelBookingTool(ctx, { bookingId: id }))).toEqual({ cancelled: id });
+    const ids = body(await checkAvailabilityTool(ctx, slot)).availableRooms.map(
+      (r: { id: number }) => r.id,
+    );
+    expect(ids).toContain(1);
+    expect(body(await cancelBookingTool(ctx, { bookingId: id })).error.code).toBe('NOT_FOUND');
+  });
+
+  it.each([
+    ['bookingId absent', {}],
+    ['bookingId négatif', { bookingId: -1 }],
+    ['champ en trop', { bookingId: 1, userId: 9 }],
+  ])('cancel_booking rejette : %s', async (_n, bad) => {
+    expect(body(await cancelBookingTool(ctx, bad)).error.code).toBe('VALIDATION_ERROR');
+  });
+});
+
 describe('resolveUserId', () => {
   it('résout l’email du seed', async () => {
     expect(await resolveUserId(db, 'bob@example.test')).toBe(BOB);
@@ -112,7 +173,7 @@ describe('resolveUserId', () => {
 });
 
 describe('serveur MCP de bout en bout (transport mémoire)', () => {
-  it('expose les 3 outils avec leurs annotations et exécute create_booking', async () => {
+  it('expose les 6 outils avec leurs annotations et exécute create_booking', async () => {
     const [clientT, serverT] = InMemoryTransport.createLinkedPair();
     await createServer(ctx).connect(serverT);
     const mcp = new Client({ name: 'test', version: '0.0.0' });
@@ -121,10 +182,15 @@ describe('serveur MCP de bout en bout (transport mémoire)', () => {
     const { tools } = await mcp.listTools();
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
     expect(Object.keys(byName).sort()).toEqual([
+      'cancel_booking',
       'check_availability',
       'create_booking',
+      'list_my_bookings',
       'list_rooms',
+      'update_booking',
     ]);
+    expect(byName.cancel_booking!.annotations?.destructiveHint).toBe(true);
+    expect(byName.list_my_bookings!.annotations?.readOnlyHint).toBe(true);
     expect(byName.list_rooms!.annotations?.readOnlyHint).toBe(true);
     expect(byName.create_booking!.annotations?.readOnlyHint).toBe(false);
 

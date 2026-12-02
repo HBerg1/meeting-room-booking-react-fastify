@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { generateSecret, hasPlaceholderSecret, prepareEnv } from './lib/env.mjs';
+import { ensureChatEnv, generateSecret, hasPlaceholderSecret, prepareEnv } from './lib/env.mjs';
 
 const EXAMPLE = `# commentaire\nAPI_PORT=3000\nJWT_SECRET=change-me-with-a-long-random-string\nWEB_PORT=5173\n`;
 let dir;
@@ -85,4 +85,48 @@ describe('hasPlaceholderSecret', () => {
   ]) {
     it(label, () => assert.equal(hasPlaceholderSecret(content), expected));
   }
+});
+
+describe('ensureChatEnv', () => {
+  const chatSecretOf = (content) => content.match(/^CHAT_STATE_SECRET=(.*)$/m)?.[1];
+
+  it('ajoute un CHAT_STATE_SECRET aléatoire et une ligne ANTHROPIC_API_KEY vide, sans toucher au reste', () => {
+    writeFileSync(envPath, 'API_PORT=4000\nJWT_SECRET=abc\n');
+    assert.equal(ensureChatEnv({ envPath, secret: 'S'.repeat(48) }), 'added');
+    const content = readFileSync(envPath, 'utf8');
+    assert.ok(content.startsWith('API_PORT=4000\nJWT_SECRET=abc\n'));
+    assert.equal(chatSecretOf(content), 'S'.repeat(48));
+    assert.match(content, /^ANTHROPIC_API_KEY=$/m);
+  });
+
+  it('est rejouable : un deuxième appel ne change rien', () => {
+    writeFileSync(envPath, 'JWT_SECRET=abc\n');
+    ensureChatEnv({ envPath });
+    const once = readFileSync(envPath, 'utf8');
+    assert.equal(ensureChatEnv({ envPath }), 'kept');
+    assert.equal(readFileSync(envPath, 'utf8'), once);
+  });
+
+  it('ne remplace jamais un secret ni une clé déjà renseignés', () => {
+    const original = `CHAT_STATE_SECRET=${'k'.repeat(40)}\nANTHROPIC_API_KEY=sk-ant-ma-cle\n`;
+    writeFileSync(envPath, original);
+    assert.equal(ensureChatEnv({ envPath }), 'kept');
+    assert.equal(readFileSync(envPath, 'utf8'), original);
+  });
+
+  it("remplace un secret vide ou d'exemple", () => {
+    for (const placeholder of ['', 'change-me-xyz']) {
+      writeFileSync(envPath, `CHAT_STATE_SECRET=${placeholder}\nANTHROPIC_API_KEY=\n`);
+      assert.equal(ensureChatEnv({ envPath, secret: 'N'.repeat(48) }), 'added');
+      assert.equal(chatSecretOf(readFileSync(envPath, 'utf8')), 'N'.repeat(48));
+    }
+  });
+
+  it("ne crée pas de .env et n'affiche pas le secret", () => {
+    assert.equal(ensureChatEnv({ envPath }), 'kept');
+    writeFileSync(envPath, '');
+    assert.ok(
+      !String(ensureChatEnv({ envPath, secret: 'SECRET-' + 'z'.repeat(40) })).includes('SECRET'),
+    );
+  });
 });

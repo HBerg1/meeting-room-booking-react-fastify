@@ -2,9 +2,21 @@ import { ZodError, type ZodType } from 'zod';
 import type { Db } from '@booking/api/db/client.ts';
 import { AppError } from '@booking/api/errors';
 import { listAvailableRooms } from '@booking/api/services/availability.ts';
-import { createBooking } from '@booking/api/services/bookings.ts';
+import {
+  cancelBooking,
+  createBooking,
+  listMyBookings,
+  updateBooking,
+} from '@booking/api/services/bookings.ts';
 import { listRooms } from '@booking/api/services/rooms.ts';
-import { checkAvailabilityInput, createBookingInput, listRoomsInput } from './schemas.ts';
+import {
+  cancelBookingInput,
+  checkAvailabilityInput,
+  createBookingInput,
+  listMyBookingsInput,
+  listRoomsInput,
+  updateBookingInput,
+} from './schemas.ts';
 
 export interface ToolContext {
   db: Db;
@@ -87,5 +99,50 @@ export function createBookingTool(ctx: ToolContext, args: unknown): Promise<Tool
       endsAt: booking.endsAt.toISOString(),
       title: booking.title,
     };
+  });
+}
+
+const clock = (ctx: ToolContext) => (ctx.now ?? (() => new Date()))();
+
+export function listMyBookingsTool(ctx: ToolContext, args: unknown): Promise<ToolResult> {
+  return guard(async () => {
+    parse(listMyBookingsInput, args);
+    const mine = await listMyBookings(ctx.db, ctx.userId, clock(ctx));
+    return mine.map(({ id, roomId, startsAt, endsAt, title }) => ({
+      id,
+      roomId,
+      startsAt,
+      endsAt,
+      title,
+    }));
+  });
+}
+
+export function updateBookingTool(ctx: ToolContext, args: unknown): Promise<ToolResult> {
+  return guard(async () => {
+    const input = parse(updateBookingInput, args);
+    // Seul l'auteur peut modifier : le service compare à `ctx.userId`, jamais à une valeur du modèle.
+    const booking = await updateBooking(
+      ctx.db,
+      ctx.userId,
+      input.bookingId,
+      { startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt), title: input.title },
+      clock(ctx),
+    );
+    return {
+      id: booking.id,
+      roomId: booking.roomId,
+      startsAt: booking.startsAt.toISOString(),
+      endsAt: booking.endsAt.toISOString(),
+      title: booking.title,
+    };
+  });
+}
+
+export function cancelBookingTool(ctx: ToolContext, args: unknown): Promise<ToolResult> {
+  return guard(async () => {
+    const input = parse(cancelBookingInput, args);
+    await cancelBooking(ctx.db, ctx.userId, input.bookingId, clock(ctx));
+    return { cancelled: input.bookingId };
   });
 }

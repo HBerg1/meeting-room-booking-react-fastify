@@ -14,10 +14,20 @@ const TOOL_TITLES: Record<string, string> = {
   list_rooms: 'Lister les salles',
   check_availability: 'Vérifier les disponibilités',
   create_booking: 'Créer une réservation',
+  list_my_bookings: 'Lister mes réservations',
+  update_booking: 'Modifier une réservation',
+  cancel_booking: 'Annuler une réservation',
+};
+
+const CONFIRM_TEXT: Record<string, string> = {
+  create_booking: 'Cette action crée une réservation. Confirmer ?',
+  update_booking: 'Cette action modifie une réservation. Confirmer ?',
+  cancel_booking: 'Cette action supprime définitivement la réservation. Confirmer ?',
 };
 
 const FIELDS: Record<string, string> = {
   roomId: 'Salle (id)',
+  bookingId: 'Réservation (id)',
   startsAt: 'Début',
   endsAt: 'Fin',
   title: 'Titre',
@@ -74,7 +84,7 @@ export function ActionCard({
       )}
       {action.status === 'awaiting' && (
         <div className="actions">
-          <p>Cette action écrit en base. Confirmer ?</p>
+          <p>{CONFIRM_TEXT[action.name] ?? 'Cette action écrit en base. Confirmer ?'}</p>
           <button type="button" disabled={busy} onClick={() => onDecide('approved')}>
             Confirmer
           </button>
