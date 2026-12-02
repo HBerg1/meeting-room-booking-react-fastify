@@ -40,3 +40,30 @@ export function prepareEnv({ examplePath, envPath, secret = generateSecret() }) 
   }
   return 'kept';
 }
+
+const CHAT_SECRET_LINE = /^CHAT_STATE_SECRET=(.*)$/m;
+
+/**
+ * Complète `.env` pour le chat IA : génère `CHAT_STATE_SECRET` s'il est absent, vide ou d'exemple,
+ * et ajoute une ligne `ANTHROPIC_API_KEY=` vide si elle manque (la clé est à renseigner à la main).
+ * Ne modifie jamais une valeur déjà renseignée et n'affiche aucun secret.
+ * @returns {'added' | 'kept'}
+ */
+export function ensureChatEnv({ envPath, secret = generateSecret() }) {
+  if (!existsSync(envPath)) return 'kept';
+  const original = readFileSync(envPath, 'utf8');
+  let content = original;
+  const match = content.match(CHAT_SECRET_LINE);
+  const current = match?.[1].trim() ?? '';
+  if (current === '' || current.startsWith('change-me')) {
+    content = match
+      ? content.replace(CHAT_SECRET_LINE, () => `CHAT_STATE_SECRET=${secret}`)
+      : `${content.replace(/\n?$/, '\n')}# Chat IA : signe l'état des conversations (>= 32 caractères)\nCHAT_STATE_SECRET=${secret}\n`;
+  }
+  if (!/^ANTHROPIC_API_KEY=/m.test(content)) {
+    content = `${content.replace(/\n?$/, '\n')}# Chat IA : clé de l'API Anthropic (à renseigner)\nANTHROPIC_API_KEY=\n`;
+  }
+  if (content === original) return 'kept';
+  writeFileSync(envPath, content, { mode: 0o600 });
+  return 'added';
+}

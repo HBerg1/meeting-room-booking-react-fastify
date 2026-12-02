@@ -9,6 +9,9 @@
   },
   "workspaces": [
     "api",
+    "mcp",
+    "agent",
+    "chat",
     "web",
     "e2e"
   ],
@@ -21,10 +24,11 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:e2e": "npm run test -w @booking/e2e",
     "build": "npm run build --workspaces --if-present",
-    "test": "node --test scripts/ && npm run test -w @booking/api -w @booking/web",
+    "test": "node --test scripts/ && npm run test -w @booking/api -w @booking/mcp -w @booking/agent -w @booking/chat -w @booking/web",
     "test:scripts": "node --test scripts/",
     "db:reset": "npm run db:migrate -w @booking/api && npm run db:seed -w @booking/api",
-    "e2e:setup": "node scripts/e2e-setup.mjs"
+    "e2e:setup": "node scripts/e2e-setup.mjs",
+    "dev:chat": "npm run dev -w @booking/chat"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

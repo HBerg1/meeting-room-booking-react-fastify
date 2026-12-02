@@ -2,7 +2,7 @@
 // Prépare le projet en local en une commande : `npm run setup`. Peut être relancé sans risque.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { prepareEnv } from './lib/env.mjs';
+import { ensureChatEnv, prepareEnv } from './lib/env.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const REQUIRED_NODE_MAJOR = 26;
@@ -53,6 +53,11 @@ console.log(
     kept: '.env déjà prêt : conservé tel quel.',
   }[envStatus],
 );
+if (ensureChatEnv({ envPath: fileURLToPath(new URL('../.env', import.meta.url)) }) === 'added') {
+  console.log(
+    '.env complété pour le chat IA : CHAT_STATE_SECRET aléatoire ajouté (non affiché) ; renseignez ANTHROPIC_API_KEY pour l’utiliser.',
+  );
+}
 
 announce('Dépendances (npm install)');
 run('npm', ['install']);
