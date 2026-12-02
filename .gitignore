@@ -25,3 +25,7 @@ playwright/.cache/
 
 # Réglages locaux de l'assistant
 .claude/settings.json
+
+# Next.js
+.next/
+next-env.d.ts

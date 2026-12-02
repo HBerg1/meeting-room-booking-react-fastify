@@ -6,6 +6,7 @@ Réservation de salles de réunion. Règle centrale : deux réservations d'une m
 
 - `api/` : Fastify + Drizzle + PostgreSQL + Zod (TypeScript, lancé par Node 26 sans transpileur, imports en `.ts`). `routes/` HTTP et validation, `services/` règles métier, `db/` accès aux données.
 - `web/` : React + Vite + TypeScript, un dossier par fonctionnalité, `fetch` + hooks.
+- `mcp/` : serveur MCP (stdio, TypeScript, Zod) : `list_rooms`, `check_availability`, `create_booking` via les services de `api/`. `agent/` : boucle agent (API Anthropic + client MCP), confirmation humaine avant toute écriture. `chat/` : Next.js, page de chat qui montre les actions de l'agent.
 - `e2e/` : Playwright. Racine : npm workspaces, `docker-compose.yml` (PostgreSQL 19).
 
 ## Commandes (depuis la racine)
@@ -13,6 +14,7 @@ Réservation de salles de réunion. Règle centrale : deux réservations d'une m
 - Installer et lancer : `npm run setup` (crée `.env` avec un secret aléatoire, installe, démarre PostgreSQL, migre, seed si base vide) puis `npm run dev` (API + web) ; remise à zéro de la base de dev : `npm run db:reset` (vide les tables) ; E2E : `npm run e2e:setup` une fois. À la main : `npm install` ; base : `docker compose up -d --wait` puis `npm run db:migrate -w @booking/api` et `npm run db:seed -w @booking/api` (le seed vide les tables)
 - Qualité : `npm run lint` · `npm run format:check` (`npm run format` pour corriger) · `npm run typecheck`
 - Tests (scripts, API, web) : `npm test` (PostgreSQL doit tourner ; base `<nom>_test` créée automatiquement) · Build : `npm run build`
+- Chat IA : variables `ANTHROPIC_API_KEY`, `MCP_USER_EMAIL` (ex. `bob@example.test`), optionnelles `ANTHROPIC_MODEL`, `CHAT_PORT` (défaut 3200) dans `.env`, puis `npm run dev` et `npm run dev:chat`. Les tests n'ont pas besoin de clé.
 - Dev : `npm run dev -w @booking/api` (port `API_PORT`, défaut 3000) · `npm run dev -w @booking/web` (port `WEB_PORT`, défaut 5173)
 - E2E : `npm run test:e2e` (démarre api et web lui-même, ports 3100/5273, base dédiée `<nom>_e2e` réinitialisée par le seed ; la base de dev n'est pas touchée) · captures du README : `npm run screenshots -w @booking/e2e`
 - Production : voir `docs/DEPLOIEMENT.md` (`NODE_ENV=production`, `TRUST_PROXY`, `node api/dist/scripts/create-user.js` pour créer un compte, jamais le seed).

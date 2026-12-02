@@ -1,0 +1,115 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  background: #f6f7f9;
+  color: #1c2430;
+}
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 14rem;
+  margin-bottom: 1rem;
+}
+.msg {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  max-width: 85%;
+}
+.msg-user {
+  align-self: flex-end;
+  background: #2457c5;
+  color: #fff;
+}
+.msg-assistant {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid #d6dbe3;
+}
+.msg-error {
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+.hint {
+  color: #5b6677;
+  margin: 0;
+}
+.card {
+  background: #fff;
+  border: 1px solid #d6dbe3;
+  border-left: 4px solid #8a94a6;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.8rem;
+}
+.card header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.card-awaiting {
+  border-left-color: #c77d00;
+}
+.card-done {
+  border-left-color: #1f8a4c;
+}
+.card-error,
+.card-rejected {
+  border-left-color: #b3261e;
+}
+.status {
+  font-size: 0.85rem;
+  color: #5b6677;
+}
+dl {
+  margin: 0.5rem 0;
+  display: grid;
+  gap: 0.2rem;
+}
+dl div {
+  display: flex;
+  gap: 0.5rem;
+}
+dt {
+  font-weight: 600;
+  min-width: 8rem;
+}
+dd {
+  margin: 0;
+}
+pre {
+  overflow-x: auto;
+  font-size: 0.8rem;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.actions p {
+  margin: 0;
+  flex-basis: 100%;
+}
+form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+form input {
+  flex: 1;
+  padding: 0.5rem;
+}
+button {
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

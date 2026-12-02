@@ -1,0 +1,25 @@
+{
+  "name": "@booking/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./server.ts": "./src/server.ts",
+    "./schemas.ts": "./src/schemas.ts",
+    "./main.ts": "./src/main.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "node --env-file-if-exists=../.env src/main.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@booking/api": "0.1.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}
